@@ -1,0 +1,42 @@
+name: Check
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --locked --all-targets -- -D warnings
+      - run: cargo clippy --workspace --locked --all-features --all-targets -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --all-features -- --include-ignored
+        env:
+          MUXWING_TEST_REDIS_URL: redis://127.0.0.1:6379/
+      - run: cargo build --locked --release
+      - run: |
+          for config in examples/*.yaml config/*.yaml; do
+            ./target/release/muxwing --check -c "$config"
+          done
+        env:
+          MUXWING_API_KEY: synthetic-client
+          MUXWING_UPSTREAM_KEY: synthetic-upstream
+          MUXWING_MOCK_KEY: synthetic-mock
+          MUXWING_LOCAL_KEY: synthetic-local
+          MUXWING_REMOTE_KEY: synthetic-remote
+      - run: npm ci --ignore-scripts && npm test
+        working-directory: tests/protocol

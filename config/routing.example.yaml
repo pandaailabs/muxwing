@@ -1,0 +1,69 @@
+# Generic workload routing and a 16-call capacity pool shared across accounts.
+# This is a standalone local example, not a production provider configuration.
+revision: routing-example
+routing:
+  labels:
+    workload: {values: [general, complex]}
+capacity_pools:
+  local-gpu: {max_concurrency: 16}
+callers:
+  - id: routing-client
+    token: {source: env, name: MUXWING_API_KEY}
+    models: [chat-model]
+providers:
+  local:
+    kind: open_ai
+    base_url: http://127.0.0.1:18081/v1
+  remote:
+    kind: open_ai
+    base_url: http://127.0.0.1:18082/v1
+accounts:
+  local-one:
+    provider: local
+    credential: {source: env, name: MUXWING_LOCAL_KEY}
+  local-two:
+    provider: local
+    credential: {source: env, name: MUXWING_LOCAL_KEY}
+  cloud:
+    provider: remote
+    credential: {source: env, name: MUXWING_REMOTE_KEY}
+deployments:
+  local-one:
+    account: local-one
+    model: local-model-one
+    capabilities: [chat, responses]
+    labels: {tier: standard}
+    capacity_pool: local-gpu
+    priority: 0
+  local-two:
+    account: local-two
+    model: local-model-two
+    capabilities: [chat, responses]
+    labels: {tier: standard}
+    capacity_pool: local-gpu
+    priority: 0
+  cloud-standard:
+    account: cloud
+    model: remote-model
+    capabilities: [chat, responses]
+    labels: {tier: standard, complex: supported}
+    priority: 10
+models:
+  chat-model:
+    deployments: [local-one, local-two, cloud-standard]
+    strategy: priority
+    routing:
+      unmatched: reject
+      rules:
+        - id: general
+          when: {workload: {eq: general}}
+          select: {tier: {eq: standard}}
+        - id: complex
+          when: {workload: {eq: complex}}
+          select: {complex: {exists: true}}
+    capacity:
+      on_full: wait
+      max_wait_ms: 100
+    retry:
+      max_attempts: 2
+      total_timeout_ms: 60000

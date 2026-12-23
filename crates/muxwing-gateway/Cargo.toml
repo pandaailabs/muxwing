@@ -1,0 +1,53 @@
+[package]
+name = "muxwing-gateway"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+muxwing-image-codec.workspace = true
+muxwing-core.workspace = true
+muxwing-state.workspace = true
+muxwing-config.workspace = true
+async-trait.workspace = true
+bytes.workspace = true
+base64.workspace = true
+image.workspace = true
+heic-rs.workspace = true
+http.workspace = true
+matchit.workspace = true
+multer.workspace = true
+futures-util.workspace = true
+percent-encoding.workspace = true
+pingora.workspace = true
+prometheus-client.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-tungstenite.workspace = true
+tungstenite.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+url.workspace = true
+reqwest.workspace = true
+
+tracing-subscriber.workspace = true
+google-cloud-gax = { optional = true, version = "=1.15.0", default-features = false }
+google-cloud-speech-v2 = { optional = true, version = "=1.15.0", default-features = false }
+[dev-dependencies]
+md-5 = "=0.11.0"
+muxwing-providers.workspace = true
+reqwest = { workspace = true, features = ["multipart"] }
+tokio = { workspace = true, features = ["io-util", "test-util", "process"] }
+tempfile.workspace = true
+serde_yaml_ng.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+google = ["dep:google-cloud-gax", "dep:google-cloud-speech-v2", "muxwing-providers/google"]
+redis = ["muxwing-state/redis"]
