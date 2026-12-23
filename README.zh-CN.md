@@ -2,9 +2,37 @@
 
 [English](README.md) · [v0.1 兼容矩阵](docs/compatibility-v0.1.md) · [安装与回退](docs/DISTRIBUTION.md)
 
-Muxwing 是面向 OpenAI 客户端的自托管 Rust 网关。应用固定使用一个逻辑模型名，网关按能力、标签、容量、优先级和账号权重选择上游。一次请求中的所有尝试共用截止时间。向客户端发出内容后，网关不会拼接其他模型的响应。
+Muxwing 是面向 OpenAI 客户端的自托管 Rust 网关。一个进程、一份 YAML 即可运行。应用使用固定模型名，路由策略支持热更新。同一请求的所有尝试共用一个截止时间，流式输出开始后不再切换上游。
 
-默认只需一个进程和一份 YAML。已验证的能力和限制见[兼容矩阵](docs/compatibility-v0.1.md)。
+## 支持的供应商
+
+在 [YAML 配置](examples/upstream.yaml) 中设置 `providers.<名称>.kind`。默认包内置 7 种适配器，具体可用能力取决于上游模型。
+
+| 供应商 | YAML `kind` | 网关支持的能力 |
+| --- | --- | --- |
+| OpenAI 及兼容接口 | `open_ai` | 对话、Responses、向量、图片、视频、语音合成、文件和实时转录 |
+| OpenRouter | `open_router` | 对话、Responses、图片、视频 |
+| xAI | `xai` | 对话、Responses、向量 |
+| BytePlus | `byteplus` | 对话、Responses、向量、Seedream 图片、Seedance 视频 |
+| 阿里云百炼 DashScope | `dashscope` | 对话、Responses、向量 |
+| 百炼应用 | `dashscope_application` | 应用对话 |
+| 百炼图片 | `dashscope_images` | 图片生成 |
+| Google Cloud（可选） | `google` | Vertex AI 对话、无状态 Responses、图片、语音合成、文件和实时转录 |
+
+接入 Google Cloud 需从源码运行 `cargo build --locked --release --features google`。详见[适配器限制](docs/compatibility-v0.1.md#provider-scope)。
+
+## 性能
+
+Muxwing v0.1.0-rc.2 与 Bifrost HTTP v2.9.2 在同一台 M1 Max Mac 上使用同一个模拟上游。结果衡量网关开销，不含模型推理和外网延迟。
+
+| 对话接口 / 并发 | Muxwing 请求/秒 | Bifrost 请求/秒 | 吞吐比 | Muxwing P95 | Bifrost P95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JSON / 1 | 7,842 | 3,156 | 2.48× | 0.175 ms | 0.424 ms |
+| JSON / 32 | 28,383 | 6,710 | 4.23× | 1.613 ms | 9.579 ms |
+| SSE / 1 | 5,157 | 2,198 | 2.35× | 0.191 ms | 0.501 ms |
+| SSE / 32 | 14,485 | 3,979 | 3.64× | 2.978 ms | 14.197 ms |
+
+表中为三轮中位数。JSON 的 P95 统计完整响应耗时，SSE 统计收到首段有效内容的耗时。直连和两个网关各完成 6 万次计分请求，错误均为 0。[测试方法与直连基线](docs/compatibility-v0.1.md#benchmark-method)
 
 ## 离线试用
 

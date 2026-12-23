@@ -2,9 +2,37 @@
 
 [中文](README.zh-CN.md) · [v0.1 compatibility](docs/compatibility-v0.1.md) · [Packages and rollback](docs/DISTRIBUTION.md)
 
-Muxwing is a self-hosted Rust gateway for OpenAI clients. Keep one model name in your application. Route it across accounts by capability, labels, capacity, priority and weight. A request has one deadline across attempts. Once streaming output reaches the client the gateway will never splice in another model's response.
+Muxwing is a self-hosted Rust gateway for OpenAI clients. Run one process with a YAML file. Keep a stable model name in your app and reload routing policies without restarting. All attempts share one deadline. Failover stops when streaming output begins.
 
-Run Muxwing as one process with a YAML file. See the [compatibility matrix](docs/compatibility-v0.1.md) for tested capabilities and limitations.
+## Providers
+
+Set `providers.<name>.kind` in [your YAML](examples/upstream.yaml). The default build includes seven adapter kinds. Each upstream model determines which operations it accepts.
+
+| Provider | YAML `kind` | Gateway support |
+| --- | --- | --- |
+| OpenAI and compatible APIs | `open_ai` | Chat, Responses, embeddings, images, video, speech, file and realtime transcription |
+| OpenRouter | `open_router` | Chat, Responses, images, video |
+| xAI | `xai` | Chat, Responses, embeddings |
+| BytePlus | `byteplus` | Chat, Responses, embeddings, Seedream images, Seedance video |
+| Alibaba Cloud DashScope | `dashscope` | Chat, Responses, embeddings |
+| DashScope applications | `dashscope_application` | Application chat |
+| DashScope images | `dashscope_images` | Image generation |
+| Google Cloud (optional) | `google` | Vertex AI chat, stateless Responses, images, speech, file and realtime transcription |
+
+For Google Cloud, build with `cargo build --locked --release --features google`. See [adapter limits](docs/compatibility-v0.1.md#provider-scope).
+
+## Performance
+
+Muxwing v0.1.0-rc.2 and Bifrost HTTP v2.9.2 used the same synthetic upstream on one M1 Max Mac. These results measure gateway overhead. Model inference and external network latency are excluded.
+
+| Chat / concurrency | Muxwing req/s | Bifrost req/s | Throughput ratio | Muxwing p95 | Bifrost p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| JSON / 1 | 7,842 | 3,156 | 2.48× | 0.175 ms | 0.424 ms |
+| JSON / 32 | 28,383 | 6,710 | 4.23× | 1.613 ms | 9.579 ms |
+| SSE / 1 | 5,157 | 2,198 | 2.35× | 0.191 ms | 0.501 ms |
+| SSE / 32 | 14,485 | 3,979 | 3.64× | 2.978 ms | 14.197 ms |
+
+Three-run medians. JSON p95 measures the full response. SSE p95 measures time to first content. Each path completed 60,000 scored requests with zero errors. [Method and direct baseline](docs/compatibility-v0.1.md#benchmark-method)
 
 ## Run the offline demo
 
