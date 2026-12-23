@@ -26,9 +26,12 @@ export function completion(body,content="ok",extra={}) {
     choices:[{index:0,message:{role:"assistant",content,...extra},finish_reason:extra.tool_calls?"tool_calls":"stop"}],
     usage:{prompt_tokens:2,completion_tokens:1,total_tokens:3}};
 }
+export function chatFrame(content) {
+  return "data: "+JSON.stringify({id:"chatcmpl-local",object:"chat.completion.chunk",
+    model:"native",created:1,choices:[{index:0,delta:{content},finish_reason:null}]})+"\n\n";
+}
 export function chunk(res,content) {
-  res.write("data: "+JSON.stringify({id:"chatcmpl-local",object:"chat.completion.chunk",
-    model:"native",created:1,choices:[{index:0,delta:{content},finish_reason:null}]})+"\n\n");
+  res.write(chatFrame(content));
 }
 async function listen(server) {
   server.listen(0,"127.0.0.1");
