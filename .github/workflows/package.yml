@@ -1,0 +1,84 @@
+name: Prepare packages
+on:
+  push:
+    tags:
+      - 'v[0-9]*'
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - runner: macos-15
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    env:
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          curl -fsSL --retry 3 https://curl.se/ca/cacert-2026-12-03.pem -o cacert.pem
+      - name: Build and verify a native package
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup target add "$TARGET"
+          export RUSTFLAGS="--remap-path-prefix=$HOME=/builder --remap-path-prefix=$PWD=/muxwing"
+          export CFLAGS="-ffile-prefix-map=$HOME=/builder -ffile-prefix-map=$PWD=/muxwing"
+          cargo fetch --locked --target "$TARGET"
+          cargo build --release --target "$TARGET" --locked --offline
+          python3 scripts/package.py --version "${GITHUB_REF_NAME#v}" --target "$TARGET" \
+            --binary "target/$TARGET/release/muxwing" --ca cacert.pem --out dist
+          mkdir unpacked
+          tar -xzf dist/*.tar.gz -C unpacked
+          cmp LICENSE unpacked/muxwing-*/LICENSE
+          test -s unpacked/muxwing-*/THIRD-PARTY.txt
+          cd unpacked/muxwing-*
+          ./muxwing --check -c examples/demo.yaml
+      - if: runner.os == 'Linux'
+        run: |
+          docker load -i "$(echo dist/*.image.tar)"
+          container=$(docker create "muxwing:${GITHUB_REF_NAME#v}")
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker cp "$container:/usr/share/doc/muxwing/." unpacked/
+          cmp LICENSE unpacked/LICENSE
+          cmp unpacked/muxwing-*/THIRD-PARTY.txt unpacked/THIRD-PARTY.txt
+          docker run --rm --network none -v "$PWD/examples:/config:ro" \
+            "muxwing:${GITHUB_REF_NAME#v}" --check -c /config/demo.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.target }}
+          path: dist/
+          if-no-files-found: error
+  checksums:
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - run: |
+          cd dist
+          sha256sum *.tar.gz *.image.tar > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checksums
+          path: dist/SHA256SUMS

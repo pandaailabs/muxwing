@@ -1,0 +1,22 @@
+# Credential values belong in environment variables or mounted secret files.
+revision: local-1
+callers:
+  - id: development
+    token: {source: env, name: MUXWING_API_KEY}
+    models: ['*']
+providers:
+  mock:
+    kind: open_ai
+    base_url: http://127.0.0.1:18081/v1
+accounts:
+  mock-account:
+    provider: mock
+    credential: {source: env, name: MUXWING_MOCK_KEY}
+deployments:
+  mock-chat:
+    account: mock-account
+    model: fixture-model
+    capabilities: [chat, responses, tools, structured_output, vision, embeddings]
+models:
+  agent-default:
+    deployments: [mock-chat]

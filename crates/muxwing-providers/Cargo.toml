@@ -1,0 +1,58 @@
+[package]
+name = "muxwing-providers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+muxwing-image-codec.workspace = true
+muxwing-core.workspace = true
+muxwing-state.workspace = true
+bytes.workspace = true
+base64.workspace = true
+ring = "=0.17.14"
+image.workspace = true
+heic-rs.workspace = true
+http.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+google-cloud-auth = { optional = true, version = "=1.17.0", default-features = false }
+google-cloud-aiplatform-v1 = { optional = true, version = "=1.17.0", default-features = false, features = ["prediction-service"] }
+google-cloud-texttospeech-v1 = { optional = true, version = "=1.16.0", default-features = false }
+google-cloud-speech-v2 = { optional = true, version = "=1.15.0", default-features = false }
+google-cloud-gax = { optional = true, version = "=1.15.0", default-features = false }
+google-cloud-longrunning = { optional = true, version = "=1.14.0", default-features = false }
+google-cloud-wkt = { optional = true, version = "=1.8.0", default-features = false }
+symphonia = { optional = true, version = "=0.6.1", default-features = false, features = ["wav", "mp3", "flac", "isomp4", "ogg", "mkv"] }
+rubato = { version = "=5.0.0", default-features = false }
+audioadapter-buffers = { version = "=5.1.0", default-features = false, features = ["std"] }
+uuid.workspace = true
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+sha2.workspace = true
+md-5 = "=0.11.0"
+tracing.workspace = true
+url.workspace = true
+futures-util.workspace = true
+reqwest = { workspace = true, features = ["multipart"] }
+tokio.workspace = true
+moka = { optional = true, version = "0.12", features = ["sync"] }
+time = { optional = true, version = "0.3", features = ["formatting", "parsing"] }
+
+[dev-dependencies]
+muxwing-config.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+serde_yaml_ng.workspace = true
+rsa = "=0.10.0"
+rand = "0.10"
+
+[lints]
+workspace = true
+
+[features]
+google = ["dep:google-cloud-auth", "dep:google-cloud-aiplatform-v1", "dep:google-cloud-texttospeech-v1", "dep:google-cloud-speech-v2", "dep:google-cloud-gax", "dep:google-cloud-longrunning", "dep:google-cloud-wkt", "dep:symphonia", "dep:time", "dep:moka"]
+redis = ["muxwing-state/redis"]

@@ -1,0 +1,25 @@
+# Set a compatible HTTPS base URL and the model name offered by your upstream.
+revision: private-1
+runtime: {listen: "127.0.0.1:8080"}
+callers:
+  - id: application
+    token: {source: env, name: MUXWING_API_KEY}
+    models: [assistant]
+providers:
+  partner:
+    kind: open_ai
+    base_url: https://models.example.invalid/v1
+accounts:
+  first:
+    provider: partner
+    credential: {source: env, name: MUXWING_UPSTREAM_KEY}
+    max_concurrency: 16
+deployments:
+  chat:
+    account: first
+    model: replace-with-your-model
+    capabilities: [chat]
+models:
+  assistant:
+    deployments: [chat]
+    retry: {max_attempts: 1, total_timeout_ms: 30000}

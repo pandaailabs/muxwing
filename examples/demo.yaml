@@ -1,0 +1,42 @@
+# Only for the two loopback servers in demo.py. All values are synthetic.
+revision: demo-1
+runtime:
+  listen: 127.0.0.1:8080
+callers:
+  - id: example
+    token: {source: inline, value: demo-client}
+    models: [assistant]
+providers:
+  primary:
+    kind: open_ai
+    base_url: http://127.0.0.1:18081/v1
+  backup:
+    kind: open_ai
+    base_url: http://127.0.0.1:18082/v1
+accounts:
+  a:
+    provider: primary
+    credential: {source: inline, value: demo-a}
+    enabled: true
+  b:
+    provider: backup
+    credential: {source: inline, value: demo-b}
+deployments:
+  first:
+    account: a
+    model: synthetic-1
+    capabilities: [chat, tools, structured_output]
+    priority: 0
+  second:
+    account: b
+    model: synthetic-2
+    capabilities: [chat, tools, structured_output]
+    priority: 10
+models:
+  assistant:
+    deployments: [first, second]
+    strategy: priority_weighted
+    retry:
+      max_attempts: 2
+      priority_max_attempts: {0: 1, 10: 1}
+      total_timeout_ms: 10000

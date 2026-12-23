@@ -1,0 +1,8 @@
+{
+  "name": "muxwing-protocol-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node matrix.mjs && node video.mjs && node stream.mjs && node routing.mjs" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "openai": "6.49.0", "ws": "8.23.4", "yaml": "2.9.1" }
+}
